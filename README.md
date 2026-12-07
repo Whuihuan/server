@@ -21,7 +21,26 @@
 
 去右侧的 Releases 找到最新版本，然后在下方的 Assets 找到符合你系统架构的可运行文件。下载回来后点两下即可使用。
 
-> macOS 因为签名问题，暂时不提供可运行文件。请先按照其他做法使用。
+| 系统               | 文件                                                                   |
+| ------------------ | ---------------------------------------------------------------------- |
+| Linux              | `unblockneteasemusic-linux-x64`、`unblockneteasemusic-linux-arm64`     |
+| Windows            | `unblockneteasemusic-win-x64.exe`、`unblockneteasemusic-win-arm64.exe` |
+| macOS (Apple 芯片) | `unblockneteasemusic-macos-arm64`                                      |
+
+每个文件另有压缩版（Linux 和 macOS 为 `.tar.xz`，Windows 为 `.zip`），体积更小。
+
+> Linux 和 macOS 下载后需要加上执行权限：`chmod +x unblockneteasemusic-*`。
+>
+> macOS 的文件只有临时签名（ad hoc），没有经过 Apple 公证。从浏览器下载后，请先运行 `xattr -d com.apple.quarantine unblockneteasemusic-macos-arm64`，再启动。
+
+每个文件都用 [cosign](https://github.com/sigstore/cosign) 签名，旁边的 `.sigstore.json` 是验证用的 bundle，`SHA256SUMS` 列出所有文件的校验值：
+
+```bash
+cosign verify-blob unblockneteasemusic-linux-x64 \
+  --bundle unblockneteasemusic-linux-x64.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/UnblockNeteaseMusic/server/\.github/workflows/release\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 ### NPM 安装
 
@@ -115,6 +134,25 @@ yarn build
 node app.js # 即可使用 repo 的最新开发内容
 ```
 
+#### 开发环境（Nix）
+
+仓库带有 `flake.nix`，`nix develop` 会提供 Node.js 26、Yarn、jactionlint、cosign 和打包用的 pkg：
+
+```bash
+nix develop
+yarn
+scripts/ci/lint.sh # 检查 workflow 与格式
+yarn test
+```
+
+#### 编译可运行文件
+
+```bash
+nix develop -c scripts/ci/binary.sh linux-x64 # 或 linux-arm64、win-x64、win-arm64、macos-arm64
+```
+
+结果在 `dist/`。`macos-arm64` 需要在 macOS 上编译。
+
 #### 采用（而不编译）最新的 package
 
 ```bash
@@ -165,20 +203,20 @@ optional arguments:
 node app.js -o bilibili ytdlp
 ```
 
-| 名称                        | 代号        | 默认启用 | 注意事项                                                                       |
-| --------------------------- | ----------- | -------- | ------------------------------------------------------------------------------ |
-| QQ 音乐                     | `qq`        |          | 需要准备自己的 `QQ_COOKIE`（请参阅下方〈环境变量〉处）。必须使用 QQ 登录。     |
-| 酷狗音乐                    | `kugou`     | ✅       |                                                                                |
-| 酷我音乐                    | `kuwo`      |          |                                                                                |
-| 波点音乐                    | `bodian`    | ✅       |                                                                                |
-| 咪咕音乐                    | `migu`      | ✅       | 需要准备自己的 `MIGU_COOKIE`（请参阅下方〈环境变量〉处）。                     |
-| JOOX                        | `joox`      |          | 需要准备自己的 `JOOX_COOKIE`（请参阅下方〈环境变量〉处）。似乎有严格地区限制。 |
-| YouTube（纯 JS 解析方式）   | `youtube`   |          | 需要 Google 认定的**非中国大陆区域** IP 地址。                                 |
-| YouTube（通过 `youtube-dl`) | `youtubedl` |          | 需要自行安装 `youtube-dl`。                                                    |
-| YouTube（通过 `yt-dlp`)     | `ytdlp`     | ✅       | 需要自行安装 `yt-dlp`（`youtube-dl` 仍在活跃维护的 fork）。                    |
-| B 站音乐                    | `bilibili`  |          |                                                                                |
-| B 站音乐                    | `bilivideo` |          | 在大陆地区外的IP地址可能查询不到某些版权视频（如索尼音乐上传的MV等）           |
-| 第三方网易云 API            | `pyncmd`    |          |                                                                                |
+| 名称                        | 代号        | 默认启用 | 注意事项                                                                                                              |
+| --------------------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| QQ 音乐                     | `qq`        |          | 需要准备自己的 `QQ_COOKIE`（请参阅下方〈环境变量〉处）。必须使用 QQ 登录。                                            |
+| 酷狗音乐                    | `kugou`     | ✅       |                                                                                                                       |
+| 酷我音乐                    | `kuwo`      |          |                                                                                                                       |
+| 波点音乐                    | `bodian`    | ✅       |                                                                                                                       |
+| 咪咕音乐                    | `migu`      | ✅       | 需要准备自己的 `MIGU_COOKIE`（请参阅下方〈环境变量〉处）。                                                            |
+| JOOX                        | `joox`      |          | 需要准备自己的 `JOOX_COOKIE`（请参阅下方〈环境变量〉处）。<br>仅支持 Hong Kong, Macau, Thailand, Malaysia, Indonesia. |
+| YouTube（纯 JS 解析方式）   | `youtube`   |          | 需要 Google 认定的**非中国大陆区域** IP 地址。                                                                        |
+| YouTube（通过 `youtube-dl`) | `youtubedl` |          | 需要自行安装 `youtube-dl`。                                                                                           |
+| YouTube（通过 `yt-dlp`)     | `ytdlp`     | ✅       | 需要自行安装 `yt-dlp`（`youtube-dl` 仍在活跃维护的 fork）。                                                           |
+| B 站音乐                    | `bilibili`  |          |                                                                                                                       |
+| B 站音乐                    | `bilivideo` |          | 在大陆地区外的IP地址可能查询不到某些版权视频（如索尼音乐上传的MV等）                                                  |
+| 第三方网易云 API            | `pyncmd`    |          |                                                                                                                       |
 
 - 支持 `pyncmd` 的 API 服务由 GD studio <https://music.gdstudio.xyz> 提供。
 
