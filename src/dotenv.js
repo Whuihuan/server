@@ -25,7 +25,17 @@ async function parseDotenv(filePath) {
 		if (line.startsWith('#')) continue;
 
 		const [key, value] = line.split(/=(.+)/, 2);
-		env[key.trimEnd()] = value.trimStart();
+		if (value === undefined) continue;
+		let parsed = value.trim();
+		// dotenv convention: a value wrapped in matching quotes is literal
+		// text without the quotes, so `KEY="a b"` yields `a b`.
+		if (
+			parsed.length >= 2 &&
+			((parsed.startsWith('"') && parsed.endsWith('"')) ||
+				(parsed.startsWith("'") && parsed.endsWith("'")))
+		)
+			parsed = parsed.slice(1, -1);
+		env[key.trimEnd()] = parsed;
 	}
 
 	return env;
