@@ -14,6 +14,12 @@ const JELLYFIN_USER_ID = process.env.JELLYFIN_USER_ID;
 // 是否强制匹配音源
 const JELLYFIN_FORCE_MATCH = process.env.JELLYFIN_FORCE_MATCH === 'true';
 
+// Jellyfin 12.x only accepts the API key in the `Authorization` header; the
+// old `?api_key=` query parameter no longer authenticates (`Items` answers 401).
+const authHeader = () => ({
+	Authorization: `MediaBrowser Token=${JELLYFIN_API_KEY}`,
+});
+
 const format = (song) => {
 	return {
 		id: song.Id,
@@ -35,12 +41,13 @@ const search = (info) => {
 		return Promise.reject();
 	}
 	const artists = info.artists.map((artist) => artist.name);
+	// Jellyfin 12.x removed `/Users/{userId}/Items` in favour of the global
+	// `/Items` endpoint with a `userId` query parameter.
 	const url =
-		`${JELLYFIN_API_URL}/Users/${JELLYFIN_USER_ID}/Items?` +
-		'IncludeItemTypes=Audio&Recursive=true' +
-		`&SearchTerm=${encodeURIComponent(info.name)}` +
-		`&api_key=${JELLYFIN_API_KEY}`;
-	return request('GET', url)
+		`${JELLYFIN_API_URL}/Items?userId=${JELLYFIN_USER_ID}` +
+		'&IncludeItemTypes=Audio&Recursive=true' +
+		`&searchTerm=${encodeURIComponent(info.name)}`;
+	return request('GET', url, authHeader())
 		.then((response) => response.json())
 		.then((jsonBody) => {
 			const list = jsonBody.Items.map(format);
@@ -59,14 +66,13 @@ const search = (info) => {
 		});
 };
 
-const track = (id) => {
-	const url =
-		`${JELLYFIN_API_URL}/Audio/${id}/universal` +
-		`?ApiKey=${JELLYFIN_API_KEY}` +
-		`&Container=opus,webm|opus,ts|mp3,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg` +
-		`&UserId=${JELLYFIN_USER_ID}`;
-	return url;
-};
+// Jellyfin 12.x only accepts the API key in the Authorization header, which
+// the music client cannot send when it fetches the returned URL, so hand out
+// the static stream (public in 12.x). The `api_key` query keeps older servers
+// working, where the stream still authenticates by query parameter.
+const track = (id) =>
+	`${JELLYFIN_API_URL}/Audio/${id}/stream?static=true` +
+	`&api_key=${JELLYFIN_API_KEY}`;
 const cs = getManagedCacheStorage('provider/jellyfin');
 const check = (info) => cs.cache(info, () => search(info)).then(track);
 
