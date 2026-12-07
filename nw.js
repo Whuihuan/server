@@ -6,6 +6,8 @@ const svc = new Service({
 	script: './app.js', // 入口文件路径
 	// scriptOptions:'-p 52100:52101', // 可选参数示例: 自定义端口并开启HTTPS
 	// scriptOptions: '-o qq', // 可选参数
+	scriptOptions:
+		'-p 52100:52101 -o jellyfin qq kugou bodian bilibili bilivideo pyncmd -u http://127.0.0.1:12580',
 	wait: '1', // 程序崩溃后重启时间间隔
 	grow: '0.25', // 重启等待时间成长值，第一次1秒，第二次1.25秒。。。
 	maxRestarts: '40', // 60秒内最大重启次数
