@@ -1,4 +1,5 @@
 const fs = require('fs');
+const https = require('https');
 const net = require('net');
 const path = require('path');
 const parse = require('url').parse;
@@ -133,15 +134,39 @@ const proxy = {
 				}
 				const url = parse(req.url);
 				const options = request.configure(req.method, url, req.headers);
-				ctx.proxyReq = request
-					.create(url)(options)
-					.on('response', (proxyRes) =>
-						resolve((ctx.proxyRes = proxyRes))
-					)
-					.on('error', (error) => reject((ctx.error = error)));
-				req.readable
-					? req.pipe(ctx.proxyReq)
-					: ctx.proxyReq.end(req.body);
+				const clientRequest = request.create(url)(options);
+				ctx.proxyReq = clientRequest;
+				const sendBody = (target) =>
+					req.readable ? req.pipe(target) : target.end(req.body);
+				if (global.proxy && url.protocol === 'https:')
+					clientRequest
+						.on('connect', (_, socket) => {
+							const upstreamRequest = https
+								.request({
+									method: req.method,
+									path: url.path,
+									headers: req.headers,
+									socket: socket,
+									agent: false,
+								})
+								.on('response', (proxyRes) =>
+									resolve((ctx.proxyRes = proxyRes))
+								)
+								.on('error', (error) =>
+									reject((ctx.error = error))
+								);
+							sendBody(upstreamRequest);
+						})
+						.on('error', (error) => reject((ctx.error = error)))
+						.end();
+				else {
+					clientRequest
+						.on('response', (proxyRes) =>
+							resolve((ctx.proxyRes = proxyRes))
+						)
+						.on('error', (error) => reject((ctx.error = error)));
+					sendBody(clientRequest);
+				}
 			}),
 		response: (ctx) => {
 			const { res, proxyRes } = ctx;
