@@ -64,8 +64,7 @@ const track = (id) => {
 	const url =
 		`${JELLYFIN_API_URL}/Audio/${id}/universal` +
 		`?ApiKey=${JELLYFIN_API_KEY}` +
-		`&Container=
-opus,webm|opus,ts|mp3,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg` +
+		`&Container=opus,webm|opus,ts|mp3,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg` +
 		`&UserId=${JELLYFIN_USER_ID}`;
 	try {
 		return url;
