@@ -1,7 +1,10 @@
 FROM node:lts-alpine
 
 RUN set -ex && mkdir /app
-RUN sed -i 's#https\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.aliyun.com/alpine#g' /etc/apk/repositories
+RUN sed -i \
+    -e 's#https*://cdn\.alpinelinux\.org#https://mirrors.aliyun.com/alpine#g' \
+    -e 's#https*://dl-cdn\.alpinelinux\.org/alpine#https://mirrors.aliyun.com/alpine#g' \
+    /etc/apk/repositories
 RUN apk add --no-cache python3 youtube-dl \
     && wget https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -O /usr/local/bin/yt-dlp \
     && chmod a+rx /usr/local/bin/yt-dlp \
