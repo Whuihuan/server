@@ -1,5 +1,4 @@
 const { getManagedCacheStorage } = require('../cache');
-const insure = require('./insure');
 const select = require('./select');
 const request = require('../request');
 const { logScope } = require('../logger');
@@ -66,11 +65,7 @@ const track = (id) => {
 		`?ApiKey=${JELLYFIN_API_KEY}` +
 		`&Container=opus,webm|opus,ts|mp3,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg` +
 		`&UserId=${JELLYFIN_USER_ID}`;
-	try {
-		return url;
-	} catch {
-		insure().jellyfin.track(id);
-	}
+	return url;
 };
 const cs = getManagedCacheStorage('provider/jellyfin');
 const check = (info) => cs.cache(info, () => search(info)).then(track);
