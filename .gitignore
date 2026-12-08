@@ -89,3 +89,5 @@ daemon/
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+# pnpm lockfile is not used (project uses Yarn PnP)
+pnpm-lock.yaml
